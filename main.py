@@ -176,25 +176,48 @@ def extract_links(text, pdf):
     return linkedin, github
 
 
+
+
 def extract_summary(lines):
     summary_keywords = [
         "career objective", "summary",
         "professional summary", "profile"
     ]
-    stop_words = ["skills", "education", "projects", "experience"]
 
+    summary_start = -1
+
+    # 🔹 Find where summary starts
     for i, line in enumerate(lines):
         if any(keyword in line.lower() for keyword in summary_keywords):
-            summary_lines = []
-            for j in range(i + 1, len(lines)):
-                if any(stop in lines[j].lower() for stop in stop_words):
-                    break
-                summary_lines.append(lines[j])
+            summary_start = i
+            break
 
-            summary = " ".join(summary_lines)
-            summary = re.sub(r'\s+', ' ', summary).strip()
-            return f"<p>{summary}</p>" if summary else None
-    return None
+    if summary_start == -1:
+        return None
+
+    summary_lines = []
+
+    # 🔹 Collect EVERYTHING after summary until a BIG section appears
+    for j in range(summary_start + 1, len(lines)):
+        line = lines[j].strip()
+
+        # ✅ Skip empty lines
+        if not line:
+            continue
+
+        # ✅ Stop only if it's clearly a NEW SECTION (ALL CAPS or short heading)
+        if (
+            line.isupper() and len(line.split()) <= 3
+        ):
+            break
+
+        summary_lines.append(line)
+
+    # 🔹 Join full summary
+    summary = " ".join(summary_lines)
+    summary = re.sub(r'\s+', ' ', summary).strip()
+
+    return summary if summary else None
 
 
 def extract_skills(text):
